@@ -3,11 +3,12 @@ const MANIFEST = 'flutter-app-manifest';
 const TEMP = 'flutter-temp-cache';
 const CACHE_NAME = 'flutter-app-cache';
 
-const RESOURCES = {"assets/AssetManifest.bin": "bdd71c8e015302f08e4f7f8ecf5f4eaf",
-"assets/AssetManifest.bin.json": "0624b810521d4006ae85e4c3fcf404fa",
-"assets/AssetManifest.json": "882c41c48739c2de48b70db41e2a79f7",
+const RESOURCES = {"assets/AssetManifest.bin": "dc7fe3dac9be44d6fd014ffd7cb97c4b",
+"assets/AssetManifest.bin.json": "a3ff2f3a669703d4da5f019c98f659f9",
+"assets/AssetManifest.json": "dfe9615dda726fc64c78bca175689dbc",
 "assets/assets/audio/metal.mp3": "56e156d95c918da7078d183565e31f7e",
 "assets/assets/audio/README.md": "dec180540f44ce72da69392bc5573ccb",
+"assets/assets/img.png": "6cc4e1a62f7747ff602d98598f44751f",
 "assets/FontManifest.json": "dc3d03800ccca4601324923c0b1d6d57",
 "assets/fonts/MaterialIcons-Regular.otf": "c0ad29d56cfe3890223c02da3c6e0448",
 "assets/NOTICES": "f758dc12fc3d72522a31c5967eb169ec",
@@ -27,15 +28,16 @@ const RESOURCES = {"assets/AssetManifest.bin": "bdd71c8e015302f08e4f7f8ecf5f4eaf
 "canvaskit/skwasm_st.wasm": "56c3973560dfcbf28ce47cebe40f3206",
 "favicon.png": "5dcef449791fa27946b3d35ad8803796",
 "flutter.js": "76f08d47ff9f5715220992f993002504",
-"flutter_bootstrap.js": "a15aa94acbaf5836533bb11c3e1ababc",
+"flutter_bootstrap.js": "ea6432e1dc2ae476fcbda0282dab759b",
 "icons/Icon-192.png": "ac9a721a12bbc803b44f645561ecb1e1",
 "icons/Icon-512.png": "96e752610906ba2a93c65f8abe1645f1",
 "icons/Icon-maskable-192.png": "c457ef57daa1d16f64b27b786ec2ea3c",
 "icons/Icon-maskable-512.png": "301a7604d45b3e739efc881eb04896ea",
-"index.html": "285ce2be45eafe6c22f3b0d7db72b03a",
-"/": "285ce2be45eafe6c22f3b0d7db72b03a",
+"index.html": "449e6710bdaf03afa20bb9481d8e8a5c",
+"/": "449e6710bdaf03afa20bb9481d8e8a5c",
 "main.dart.js": "e8e015481c516b457de4272ce6e74ad8",
 "manifest.json": "85427d1a88a2349e5f50710dbccf44b7",
+"preview.png": "6cc4e1a62f7747ff602d98598f44751f",
 "version.json": "469b9e80d1109a049303631c1f7d5b98"};
 // The application shell files that are downloaded before a service worker can
 // start.
