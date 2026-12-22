@@ -1,6 +1,8 @@
 # Sonora
 
-Tela inicial Flutter com estética cyberpunk sonora e a identidade TerlineT, desenhada em Flutter sem dependências de imagem externas.
+![Sonora Preview](assets/img.png)
+
+Uma experiência sonora cyberpunk com a identidade TerlineT, desenhada em Flutter sem dependências de imagem externas.
 
 A tela inicial reproduz `assets/audio/metal.mp3` continuamente.
 
