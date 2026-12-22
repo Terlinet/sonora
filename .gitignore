@@ -1,0 +1,42 @@
+# Miscellaneous
+*.class
+*.log
+*.pyc
+*.swp
+.DS_Store
+.atom/
+.buildlog/
+.history
+.svn/
+
+# IntelliJ related
+*.iml
+*.ipr
+*.iws
+.idea/
+
+# Flutter/Dart/Pub related
+**/doc/api/
+.dart_tool/
+.flutter-plugins
+.flutter-plugins-dependencies
+.pub-cache/
+.pub/
+/build/
+
+# Android related
+**/android/app/profile/
+**/android/app/release/
+**/android/gradleApp.properties
+**/android/local.properties
+.gradle/
+/android/captures/
+/android/.gradle/
+/android/local.properties
+/android/key.properties
+
+# Web related
+lib/generated_plugin_registrant.dart
+
+# Visual Studio Code
+.vscode/

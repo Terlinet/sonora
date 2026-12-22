@@ -1,0 +1,482 @@
+import 'dart:async';
+import 'dart:math' as math;
+import 'dart:typed_data';
+
+import 'package:audioplayers/audioplayers.dart';
+import 'package:flutter/material.dart';
+import 'package:flutter/services.dart' show rootBundle;
+
+const _background = Color(0xFF080A14);
+const _cyan = Color(0xFF62F5FF);
+const _pink = Color(0xFFFF4DA6);
+
+void main() {
+  runApp(const SonoraApp());
+}
+
+class SonoraApp extends StatelessWidget {
+  const SonoraApp({super.key, this.enableStartupAudio = true});
+
+  final bool enableStartupAudio;
+
+  @override
+  Widget build(BuildContext context) {
+    return MaterialApp(
+      title: 'Sonora | TerlineT',
+      debugShowCheckedModeBanner: false,
+      theme: ThemeData(
+        brightness: Brightness.dark,
+        scaffoldBackgroundColor: _background,
+        colorScheme: const ColorScheme.dark(
+          primary: _cyan,
+          secondary: _pink,
+          surface: _background,
+        ),
+        useMaterial3: true,
+      ),
+      home: SonoraHomePage(enableStartupAudio: enableStartupAudio),
+    );
+  }
+}
+
+class SonoraHomePage extends StatefulWidget {
+  const SonoraHomePage({super.key, this.enableStartupAudio = true});
+
+  final bool enableStartupAudio;
+
+  @override
+  State<SonoraHomePage> createState() => _SonoraHomePageState();
+}
+
+class _SonoraHomePageState extends State<SonoraHomePage>
+    with TickerProviderStateMixin {
+  late final AnimationController _ambientController;
+  late final AnimationController _logoController;
+  AudioPlayer? _audioPlayer;
+  StreamSubscription<PlayerState>? _audioStateSubscription;
+  String _audioStatus = 'ÁUDIO // PREPARANDO';
+  Uint8List? _audioBytes;
+
+  @override
+  void initState() {
+    super.initState();
+    _ambientController = AnimationController(
+      vsync: this,
+      duration: const Duration(milliseconds: 3200),
+    )..repeat();
+    _logoController = AnimationController(
+      vsync: this,
+      duration: const Duration(seconds: 20),
+    )..repeat();
+    if (widget.enableStartupAudio) {
+      final player = AudioPlayer();
+      _audioPlayer = player;
+      _audioStateSubscription = player.onPlayerStateChanged.listen((state) {
+        if (mounted) {
+          setState(() {
+            _audioStatus =
+                state == PlayerState.playing
+                    ? 'ÁUDIO // EM LOOP'
+                    : 'ÁUDIO // TOQUE PARA ATIVAR';
+          });
+        }
+      }, onError: _handleAudioError);
+      unawaited(_startAmbientAudio(player));
+    }
+  }
+
+  Future<void> _startAmbientAudio(AudioPlayer player) async {
+    try {
+      await player.setReleaseMode(ReleaseMode.loop);
+      _audioBytes ??= (await rootBundle.load('assets/audio/metal.mp3'))
+          .buffer
+          .asUint8List();
+      await player.play(BytesSource(_audioBytes!, mimeType: 'audio/mp3'));
+    } catch (error, stackTrace) {
+      _handleAudioError(error, stackTrace);
+    }
+  }
+
+  Future<void> _toggleOrResumeAudio() async {
+    final player = _audioPlayer;
+    if (player == null) return;
+    try {
+      if (player.state == PlayerState.playing) {
+        await player.pause();
+      } else {
+        await player.setReleaseMode(ReleaseMode.loop);
+        _audioBytes ??= (await rootBundle.load('assets/audio/metal.mp3'))
+            .buffer
+            .asUint8List();
+        await player.play(BytesSource(_audioBytes!, mimeType: 'audio/mp3'));
+      }
+    } catch (error, stackTrace) {
+      _handleAudioError(error, stackTrace);
+    }
+  }
+
+  void _handleAudioError(Object error, StackTrace stackTrace) {
+    debugPrint('Falha ao reproduzir assets/audio/metal.mp3: $error');
+    debugPrintStack(stackTrace: stackTrace);
+    if (mounted) {
+      setState(() => _audioStatus = 'ERRO NO ÁUDIO // VERIFIQUE METAL.MP3');
+    }
+  }
+
+  @override
+  void dispose() {
+    _ambientController.dispose();
+    _logoController.dispose();
+    unawaited(_audioStateSubscription?.cancel());
+    final player = _audioPlayer;
+    if (player != null) {
+      unawaited(player.dispose());
+    }
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return GestureDetector(
+      behavior: HitTestBehavior.opaque,
+      onTap: _toggleOrResumeAudio,
+      child: Scaffold(
+      body: Stack(
+        fit: StackFit.expand,
+        children: [
+          const DecoratedBox(
+            decoration: BoxDecoration(
+              gradient: RadialGradient(
+                center: Alignment(0, -0.15),
+                radius: 1.15,
+                colors: [Color(0xFF14182A), _background],
+              ),
+            ),
+          ),
+          AnimatedBuilder(
+            animation: _ambientController,
+            builder:
+                (context, child) => CustomPaint(
+                  painter: _BackdropPainter(_ambientController.value),
+                ),
+          ),
+          SafeArea(
+            child: Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 16),
+              child: LayoutBuilder(
+                builder: (context, constraints) {
+                  final logoWidth = math.min(
+                    360.0,
+                    constraints.maxWidth * 0.96,
+                  );
+                  return Column(
+                    children: [
+                      const _TopBar(),
+                      Expanded(
+                        child: Stack(
+                          children: [
+                            Center(
+                              child: AnimatedBuilder(
+                                animation: _logoController,
+                                builder:
+                                    (context, child) => _TerlineTLogo(
+                                      width: logoWidth,
+                                      scale: 1.4,
+                                      progress: _logoController.value,
+                                    ),
+                              ),
+                            ),
+                            Align(
+                              alignment: Alignment.bottomCenter,
+                              child: Column(
+                                mainAxisSize: MainAxisSize.min,
+                                children: [
+                                  const Text(
+                                    'S O N O R A  /  F R E Q U Ê N C I A  V I V A',
+                                    textAlign: TextAlign.center,
+                                    style: TextStyle(
+                                      color: _cyan,
+                                      fontSize: 10,
+                                      fontWeight: FontWeight.w500,
+                                      letterSpacing: 1.2,
+                                    ),
+                                  ),
+                                  const SizedBox(height: 24),
+                                  AnimatedBuilder(
+                                    animation: _ambientController,
+                                    builder:
+                                        (context, child) => SizedBox(
+                                          width: 230,
+                                          height: 38,
+                                          child: CustomPaint(
+                                            painter: _EqualizerPainter(
+                                              _ambientController.value,
+                                            ),
+                                          ),
+                                        ),
+                                  ),
+                                  const SizedBox(height: 12),
+                                  Text(
+                                    _audioStatus,
+                                    style: TextStyle(
+                                      color: Color(0xFF778094),
+                                      fontSize: 9,
+                                      letterSpacing: 2,
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                      const _BottomBar(),
+                    ],
+                  );
+                },
+              ),
+            ),
+          ),
+        ],
+      ),
+    ),
+  );
+  }
+}
+
+class _TopBar extends StatelessWidget {
+  const _TopBar();
+
+  @override
+  Widget build(BuildContext context) {
+    return Row(
+      mainAxisAlignment: MainAxisAlignment.end,
+      children: [
+        Container(
+          width: 6,
+          height: 6,
+          decoration: const BoxDecoration(color: _pink, shape: BoxShape.circle),
+        ),
+        const SizedBox(width: 7),
+        const Text(
+          'SONORA',
+          style: TextStyle(
+            color: Color(0xFF9BA4B8),
+            fontSize: 8,
+            letterSpacing: 1.4,
+          ),
+        ),
+      ],
+    );
+  }
+}
+
+class _TerlineTLogo extends StatelessWidget {
+  const _TerlineTLogo({
+    required this.width,
+    required this.progress,
+    required this.scale,
+  });
+
+  final double width;
+  final double progress;
+  final double scale;
+
+  @override
+  Widget build(BuildContext context) {
+    return Semantics(
+      container: true,
+      label: 'Logo TerlineT',
+      child: SizedBox(
+        width: width,
+        height: 56 * scale,
+        child: Stack(
+          children: [
+            Positioned.fill(
+              child: CustomPaint(painter: _MurmurationPainter(progress, scale)),
+            ),
+            Positioned.fill(
+              child: Center(
+                child: FittedBox(
+                  fit: BoxFit.scaleDown,
+                  child: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Text(
+                        'T',
+                        style: TextStyle(
+                          color: Colors.white,
+                          fontSize: 34 * scale,
+                          fontWeight: FontWeight.w100,
+                          height: 1,
+                        ),
+                      ),
+                      SizedBox(width: 6 * scale),
+                      Text(
+                        'E R L I N E',
+                        style: TextStyle(
+                          color: Colors.white,
+                          fontSize: 12 * scale,
+                          fontWeight: FontWeight.w200,
+                          letterSpacing: 4 * scale,
+                        ),
+                      ),
+                      SizedBox(width: 6 * scale),
+                      Text(
+                        'T',
+                        style: TextStyle(
+                          color: Colors.white,
+                          fontSize: 34 * scale,
+                          fontWeight: FontWeight.w100,
+                          height: 1,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class _MurmurationPainter extends CustomPainter {
+  const _MurmurationPainter(this.progress, this.scale);
+
+  final double progress;
+  final double scale;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final center = Offset(size.width / 2, size.height / 2);
+    final time = progress * math.pi * 2;
+    for (var i = 0; i < 50; i++) {
+      final position =
+          center +
+          Offset(
+            math.sin(time + i * 0.4) * math.min(110 * scale, size.width * 0.42),
+            math.cos(time + i * 0.6) * math.min(40 * scale, size.height * 0.62),
+          );
+      final alpha = 0.25 + math.sin(time + i).abs() * 0.3;
+      canvas.drawCircle(
+        position,
+        1.2 * scale,
+        Paint()..color = Colors.white.withValues(alpha: alpha),
+      );
+    }
+  }
+
+  @override
+  bool shouldRepaint(_MurmurationPainter oldDelegate) =>
+      oldDelegate.progress != progress || oldDelegate.scale != scale;
+}
+
+class _BottomBar extends StatelessWidget {
+  const _BottomBar();
+
+  @override
+  Widget build(BuildContext context) {
+    return Row(
+      children: [
+        const Expanded(
+          child: Text(
+            'CYBERPUNK  ·  IDENTIDADE SONORA',
+            style: TextStyle(
+              color: Color(0xFF778094),
+              fontSize: 8,
+              letterSpacing: 1.2,
+            ),
+          ),
+        ),
+        Container(width: 24, height: 1, color: _pink.withValues(alpha: 0.7)),
+        const SizedBox(width: 8),
+        const Text(
+          '01',
+          style: TextStyle(color: _cyan, fontSize: 9, letterSpacing: 1.5),
+        ),
+      ],
+    );
+  }
+}
+
+class _BackdropPainter extends CustomPainter {
+  _BackdropPainter(this.progress);
+
+  final double progress;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final gridPaint =
+        Paint()
+          ..color = _cyan.withValues(alpha: 0.035)
+          ..strokeWidth = 0.6;
+    for (var x = 0.0; x < size.width; x += 38) {
+      canvas.drawLine(Offset(x, 0), Offset(x, size.height), gridPaint);
+    }
+    for (var y = 0.0; y < size.height; y += 38) {
+      canvas.drawLine(Offset(0, y), Offset(size.width, y), gridPaint);
+    }
+
+    final wave = Path();
+    final baseline = size.height * 0.78;
+    for (var x = 0.0; x <= size.width; x += 3) {
+      final envelope = math.sin((x / size.width) * math.pi);
+      final y =
+          baseline +
+          math.sin(x * 0.035 + progress * math.pi * 2) * 12 * envelope;
+      if (x == 0) {
+        wave.moveTo(x, y);
+      } else {
+        wave.lineTo(x, y);
+      }
+    }
+    canvas.drawPath(
+      wave,
+      Paint()
+        ..color = _pink.withValues(alpha: 0.18)
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = 1,
+    );
+  }
+
+  @override
+  bool shouldRepaint(_BackdropPainter oldDelegate) =>
+      oldDelegate.progress != progress;
+}
+
+class _EqualizerPainter extends CustomPainter {
+  _EqualizerPainter(this.progress);
+
+  final double progress;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    const count = 37;
+    final gap = 3.0;
+    final barWidth = (size.width - gap * (count - 1)) / count;
+    for (var i = 0; i < count; i++) {
+      final wave = (math.sin(i * 0.58 + progress * math.pi * 2) + 1) / 2;
+      final secondary = (math.sin(i * 0.2 - progress * math.pi * 4) + 1) / 2;
+      final height = 5 + wave * 23 * (0.35 + secondary * 0.65);
+      final left = i * (barWidth + gap);
+      final rect = RRect.fromRectAndRadius(
+        Rect.fromLTWH(left, (size.height - height) / 2, barWidth, height),
+        const Radius.circular(2),
+      );
+      canvas.drawRRect(
+        rect,
+        Paint()
+          ..color = (i % 9 == 0 ? _pink : _cyan).withValues(
+            alpha: 0.42 + wave * 0.48,
+          ),
+      );
+    }
+  }
+
+  @override
+  bool shouldRepaint(_EqualizerPainter oldDelegate) =>
+      oldDelegate.progress != progress;
+}
