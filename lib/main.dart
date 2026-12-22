@@ -56,6 +56,7 @@ class _SonoraHomePageState extends State<SonoraHomePage>
   StreamSubscription<PlayerState>? _audioStateSubscription;
   String _audioStatus = 'ÁUDIO // PREPARANDO';
   Uint8List? _audioBytes;
+  PlayerState _playerState = PlayerState.stopped;
 
   @override
   void initState() {
@@ -74,6 +75,7 @@ class _SonoraHomePageState extends State<SonoraHomePage>
       _audioStateSubscription = player.onPlayerStateChanged.listen((state) {
         if (mounted) {
           setState(() {
+            _playerState = state;
             _audioStatus =
                 state == PlayerState.playing
                     ? 'ÁUDIO // EM LOOP'
@@ -137,110 +139,129 @@ class _SonoraHomePageState extends State<SonoraHomePage>
 
   @override
   Widget build(BuildContext context) {
+    final isPlaying = _playerState == PlayerState.playing;
     return GestureDetector(
       behavior: HitTestBehavior.opaque,
       onTap: _toggleOrResumeAudio,
       child: Scaffold(
-      body: Stack(
-        fit: StackFit.expand,
-        children: [
-          const DecoratedBox(
-            decoration: BoxDecoration(
-              gradient: RadialGradient(
-                center: Alignment(0, -0.15),
-                radius: 1.15,
-                colors: [Color(0xFF14182A), _background],
+        body: Stack(
+          fit: StackFit.expand,
+          children: [
+            const DecoratedBox(
+              decoration: BoxDecoration(
+                gradient: RadialGradient(
+                  center: Alignment(0, -0.15),
+                  radius: 1.15,
+                  colors: [Color(0xFF14182A), _background],
+                ),
               ),
             ),
-          ),
-          AnimatedBuilder(
-            animation: _ambientController,
-            builder:
-                (context, child) => CustomPaint(
-                  painter: _BackdropPainter(_ambientController.value),
-                ),
-          ),
-          SafeArea(
-            child: Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 16),
-              child: LayoutBuilder(
-                builder: (context, constraints) {
-                  final logoWidth = math.min(
-                    360.0,
-                    constraints.maxWidth * 0.96,
-                  );
-                  return Column(
+            AnimatedBuilder(
+              animation: _ambientController,
+              builder:
+                  (context, child) => Stack(
+                    fit: StackFit.expand,
                     children: [
-                      const _TopBar(),
-                      Expanded(
-                        child: Stack(
-                          children: [
-                            Center(
-                              child: AnimatedBuilder(
-                                animation: _logoController,
-                                builder:
-                                    (context, child) => _TerlineTLogo(
-                                      width: logoWidth,
-                                      scale: 1.4,
-                                      progress: _logoController.value,
-                                    ),
-                              ),
-                            ),
-                            Align(
-                              alignment: Alignment.bottomCenter,
-                              child: Column(
-                                mainAxisSize: MainAxisSize.min,
-                                children: [
-                                  const Text(
-                                    'S O N O R A  /  F R E Q U Ê N C I A  V I V A',
-                                    textAlign: TextAlign.center,
-                                    style: TextStyle(
-                                      color: _cyan,
-                                      fontSize: 10,
-                                      fontWeight: FontWeight.w500,
-                                      letterSpacing: 1.2,
-                                    ),
-                                  ),
-                                  const SizedBox(height: 24),
-                                  AnimatedBuilder(
-                                    animation: _ambientController,
-                                    builder:
-                                        (context, child) => SizedBox(
-                                          width: 230,
-                                          height: 38,
-                                          child: CustomPaint(
-                                            painter: _EqualizerPainter(
-                                              _ambientController.value,
-                                            ),
-                                          ),
-                                        ),
-                                  ),
-                                  const SizedBox(height: 12),
-                                  Text(
-                                    _audioStatus,
-                                    style: TextStyle(
-                                      color: Color(0xFF778094),
-                                      fontSize: 9,
-                                      letterSpacing: 2,
-                                    ),
-                                  ),
-                                ],
-                              ),
-                            ),
-                          ],
+                      CustomPaint(
+                        painter: _BackdropPainter(
+                          _ambientController.value,
+                          isPlaying,
                         ),
                       ),
-                      const _BottomBar(),
+                      CustomPaint(
+                        painter: _LightBeamsPainter(
+                          _ambientController.value,
+                          isPlaying,
+                        ),
+                      ),
                     ],
-                  );
-                },
+                  ),
+            ),
+            SafeArea(
+              child: Padding(
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 24,
+                  vertical: 16,
+                ),
+                child: LayoutBuilder(
+                  builder: (context, constraints) {
+                    final logoWidth = math.min(
+                      360.0,
+                      constraints.maxWidth * 0.96,
+                    );
+                    return Column(
+                      children: [
+                        const _TopBar(),
+                        Expanded(
+                          child: Stack(
+                            children: [
+                              Center(
+                                child: AnimatedBuilder(
+                                  animation: _logoController,
+                                  builder:
+                                      (context, child) => _TerlineTLogo(
+                                        width: logoWidth,
+                                        scale: 1.4,
+                                        progress: _logoController.value,
+                                      ),
+                                ),
+                              ),
+                              Align(
+                                alignment: Alignment.bottomCenter,
+                                child: Column(
+                                  mainAxisSize: MainAxisSize.min,
+                                  children: [
+                                    const Text(
+                                      'S O N O R A  /  F R E Q U Ê N C I A  V I V A',
+                                      textAlign: TextAlign.center,
+                                      style: TextStyle(
+                                        color: _cyan,
+                                        fontSize: 10,
+                                        fontWeight: FontWeight.w500,
+                                        letterSpacing: 1.2,
+                                      ),
+                                    ),
+                                    const SizedBox(height: 24),
+                                    AnimatedBuilder(
+                                      animation: _ambientController,
+                                      builder:
+                                          (context, child) => SizedBox(
+                                            width: 230,
+                                            height: 38,
+                                            child: CustomPaint(
+                                              painter: _EqualizerPainter(
+                                                _ambientController.value,
+                                                isPlaying,
+                                              ),
+                                            ),
+                                          ),
+                                    ),
+                                    const SizedBox(height: 12),
+                                    Text(
+                                      _audioStatus,
+                                      style: const TextStyle(
+                                        color: Color(0xFF778094),
+                                        fontSize: 9,
+                                        letterSpacing: 2,
+                                      ),
+                                    ),
+                                  ],
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                        const _BottomBar(),
+                      ],
+                    );
+                  },
+                ),
               ),
             ),
-          ),
-        ],
+          ],
+        ),
       ),
-    ),
-  );
+    );
   }
 }
 
@@ -403,15 +424,16 @@ class _BottomBar extends StatelessWidget {
 }
 
 class _BackdropPainter extends CustomPainter {
-  _BackdropPainter(this.progress);
+  const _BackdropPainter(this.progress, this.isPlaying);
 
   final double progress;
+  final bool isPlaying;
 
   @override
   void paint(Canvas canvas, Size size) {
     final gridPaint =
         Paint()
-          ..color = _cyan.withValues(alpha: 0.035)
+          ..color = _cyan.withValues(alpha: isPlaying ? 0.055 : 0.035)
           ..strokeWidth = 0.6;
     for (var x = 0.0; x < size.width; x += 38) {
       canvas.drawLine(Offset(x, 0), Offset(x, size.height), gridPaint);
@@ -422,11 +444,19 @@ class _BackdropPainter extends CustomPainter {
 
     final wave = Path();
     final baseline = size.height * 0.78;
+    final freqMultiplier = isPlaying ? 2.0 : 1.0;
+    final ampMultiplier = isPlaying ? 18.0 : 12.0;
+
     for (var x = 0.0; x <= size.width; x += 3) {
       final envelope = math.sin((x / size.width) * math.pi);
       final y =
           baseline +
-          math.sin(x * 0.035 + progress * math.pi * 2) * 12 * envelope;
+          math.sin(
+                x * 0.035 * freqMultiplier +
+                    progress * math.pi * 2 * freqMultiplier,
+              ) *
+              ampMultiplier *
+              envelope;
       if (x == 0) {
         wave.moveTo(x, y);
       } else {
@@ -436,31 +466,78 @@ class _BackdropPainter extends CustomPainter {
     canvas.drawPath(
       wave,
       Paint()
-        ..color = _pink.withValues(alpha: 0.18)
+        ..color = _pink.withValues(alpha: isPlaying ? 0.32 : 0.18)
         ..style = PaintingStyle.stroke
-        ..strokeWidth = 1,
+        ..strokeWidth = isPlaying ? 1.5 : 1,
     );
   }
 
   @override
   bool shouldRepaint(_BackdropPainter oldDelegate) =>
-      oldDelegate.progress != progress;
+      oldDelegate.progress != progress || oldDelegate.isPlaying != isPlaying;
+}
+
+class _LightBeamsPainter extends CustomPainter {
+  const _LightBeamsPainter(this.progress, this.isPlaying);
+
+  final double progress;
+  final bool isPlaying;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    const beamCount = 4;
+    final time = progress * math.pi * 2;
+    final speed = isPlaying ? 2.2 : 0.5;
+
+    for (var i = 0; i < beamCount; i++) {
+      final xOffset = (size.width / (beamCount + 1)) * (i + 1);
+      final phase = (time * speed + i * 1.5) % (math.pi * 2);
+      final alpha = (math.sin(phase) * 0.5 + 0.5) * (isPlaying ? 0.22 : 0.05);
+
+      final paint =
+          Paint()
+            ..shader = LinearGradient(
+              begin: Alignment.topCenter,
+              end: Alignment.bottomCenter,
+              colors: [
+                _cyan.withValues(alpha: 0),
+                (i % 2 == 0 ? _cyan : _pink).withValues(alpha: alpha),
+                _pink.withValues(alpha: 0),
+              ],
+            ).createShader(Rect.fromLTWH(xOffset - 50, 0, 100, size.height));
+
+      canvas.drawRect(Rect.fromLTWH(xOffset - 30, 0, 60, size.height), paint);
+    }
+  }
+
+  @override
+  bool shouldRepaint(_LightBeamsPainter oldDelegate) =>
+      oldDelegate.progress != progress || oldDelegate.isPlaying != isPlaying;
 }
 
 class _EqualizerPainter extends CustomPainter {
-  _EqualizerPainter(this.progress);
+  const _EqualizerPainter(this.progress, this.isPlaying);
 
   final double progress;
+  final bool isPlaying;
 
   @override
   void paint(Canvas canvas, Size size) {
     const count = 37;
     final gap = 3.0;
     final barWidth = (size.width - gap * (count - 1)) / count;
+    final multiplier = isPlaying ? 1.35 : 0.45;
     for (var i = 0; i < count; i++) {
-      final wave = (math.sin(i * 0.58 + progress * math.pi * 2) + 1) / 2;
-      final secondary = (math.sin(i * 0.2 - progress * math.pi * 4) + 1) / 2;
-      final height = 5 + wave * 23 * (0.35 + secondary * 0.65);
+      final wave =
+          (math.sin(
+                i * 0.58 +
+                    progress * math.pi * 2 * (isPlaying ? 2.0 : 1.0),
+              ) +
+              1) /
+          2;
+      final secondary =
+          (math.sin(i * 0.2 - progress * math.pi * 4) + 1) / 2;
+      final height = (5 + wave * 23 * (0.35 + secondary * 0.65)) * multiplier;
       final left = i * (barWidth + gap);
       final rect = RRect.fromRectAndRadius(
         Rect.fromLTWH(left, (size.height - height) / 2, barWidth, height),
@@ -470,7 +547,7 @@ class _EqualizerPainter extends CustomPainter {
         rect,
         Paint()
           ..color = (i % 9 == 0 ? _pink : _cyan).withValues(
-            alpha: 0.42 + wave * 0.48,
+            alpha: (0.42 + wave * 0.48) * (isPlaying ? 1.0 : 0.6),
           ),
       );
     }
@@ -478,5 +555,5 @@ class _EqualizerPainter extends CustomPainter {
 
   @override
   bool shouldRepaint(_EqualizerPainter oldDelegate) =>
-      oldDelegate.progress != progress;
+      oldDelegate.progress != progress || oldDelegate.isPlaying != isPlaying;
 }
