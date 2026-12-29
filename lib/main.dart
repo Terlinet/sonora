@@ -58,6 +58,12 @@ class _SonoraHomePageState extends State<SonoraHomePage>
   Uint8List? _audioBytes;
   PlayerState _playerState = PlayerState.stopped;
 
+  // Sleep Storm Audio Player variables
+  AudioPlayer? _sleepAudioPlayer;
+  StreamSubscription<PlayerState>? _sleepStateSubscription;
+  Uint8List? _sleepAudioBytes;
+  PlayerState _sleepPlayerState = PlayerState.stopped;
+
   @override
   void initState() {
     super.initState();
@@ -69,6 +75,7 @@ class _SonoraHomePageState extends State<SonoraHomePage>
       vsync: this,
       duration: const Duration(seconds: 20),
     )..repeat();
+
     if (widget.enableStartupAudio) {
       final player = AudioPlayer();
       _audioPlayer = player;
@@ -85,6 +92,16 @@ class _SonoraHomePageState extends State<SonoraHomePage>
       }, onError: _handleAudioError);
       unawaited(_startAmbientAudio(player));
     }
+
+    final sleepPlayer = AudioPlayer();
+    _sleepAudioPlayer = sleepPlayer;
+    _sleepStateSubscription = sleepPlayer.onPlayerStateChanged.listen((state) {
+      if (mounted) {
+        setState(() {
+          _sleepPlayerState = state;
+        });
+      }
+    });
   }
 
   Future<void> _startAmbientAudio(AudioPlayer player) async {
@@ -117,6 +134,26 @@ class _SonoraHomePageState extends State<SonoraHomePage>
     }
   }
 
+  Future<void> _toggleSleepAudio() async {
+    final player = _sleepAudioPlayer;
+    if (player == null) return;
+    try {
+      if (_sleepPlayerState == PlayerState.playing) {
+        await player.pause();
+      } else {
+        await player.setReleaseMode(ReleaseMode.loop);
+        _sleepAudioBytes ??=
+            (await rootBundle.load('assets/audio/tempestada.m4a'))
+                .buffer
+                .asUint8List();
+        await player.play(BytesSource(_sleepAudioBytes!, mimeType: 'audio/mp4'));
+      }
+    } catch (error, stackTrace) {
+      debugPrint('Falha ao reproduzir assets/audio/tempestada.m4a: $error');
+      debugPrintStack(stackTrace: stackTrace);
+    }
+  }
+
   void _handleAudioError(Object error, StackTrace stackTrace) {
     debugPrint('Falha ao reproduzir assets/audio/metal.mp3: $error');
     debugPrintStack(stackTrace: stackTrace);
@@ -130,9 +167,14 @@ class _SonoraHomePageState extends State<SonoraHomePage>
     _ambientController.dispose();
     _logoController.dispose();
     unawaited(_audioStateSubscription?.cancel());
+    unawaited(_sleepStateSubscription?.cancel());
     final player = _audioPlayer;
     if (player != null) {
       unawaited(player.dispose());
+    }
+    final sleepPlayer = _sleepAudioPlayer;
+    if (sleepPlayer != null) {
+      unawaited(sleepPlayer.dispose());
     }
     super.dispose();
   }
@@ -140,6 +182,8 @@ class _SonoraHomePageState extends State<SonoraHomePage>
   @override
   Widget build(BuildContext context) {
     final isPlaying = _playerState == PlayerState.playing;
+    final isSleepActive = _sleepPlayerState == PlayerState.playing;
+
     return GestureDetector(
       behavior: HitTestBehavior.opaque,
       onTap: _toggleOrResumeAudio,
@@ -251,6 +295,22 @@ class _SonoraHomePageState extends State<SonoraHomePage>
                             ],
                           ),
                         ),
+                        const SizedBox(height: 12),
+                        Row(
+                          children: [
+                            AnimatedBuilder(
+                              animation: _ambientController,
+                              builder:
+                                  (context, child) => _CyberpunkPyramidButton(
+                                    isActive: isSleepActive,
+                                    progress: _ambientController.value,
+                                    onTap: _toggleSleepAudio,
+                                  ),
+                            ),
+                            const Spacer(),
+                          ],
+                        ),
+                        const SizedBox(height: 12),
                         const _BottomBar(),
                       ],
                     );
@@ -395,6 +455,167 @@ class _MurmurationPainter extends CustomPainter {
       oldDelegate.progress != progress || oldDelegate.scale != scale;
 }
 
+class _CyberpunkPyramidButton extends StatelessWidget {
+  const _CyberpunkPyramidButton({
+    required this.isActive,
+    required this.progress,
+    required this.onTap,
+  });
+
+  final bool isActive;
+  final double progress;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    return Semantics(
+      button: true,
+      label: 'Botão Dormir - Modo Tempestade',
+      child: GestureDetector(
+        onTap: onTap,
+        child: Container(
+          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
+          decoration: BoxDecoration(
+            color: (isActive ? _cyan : _background).withValues(alpha: 0.18),
+            borderRadius: BorderRadius.circular(8),
+            border: Border.all(
+              color: isActive ? _cyan : _pink.withValues(alpha: 0.6),
+              width: isActive ? 1.5 : 1,
+            ),
+            boxShadow: [
+              if (isActive)
+                BoxShadow(
+                  color: _cyan.withValues(alpha: 0.35),
+                  blurRadius: 14,
+                  spreadRadius: 2,
+                ),
+            ],
+          ),
+          child: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              SizedBox(
+                width: 28,
+                height: 28,
+                child: CustomPaint(
+                  painter: _PyramidPainter(progress, isActive),
+                ),
+              ),
+              const SizedBox(width: 8),
+              Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Text(
+                    'DORMIR',
+                    style: TextStyle(
+                      color: isActive ? _cyan : Colors.white,
+                      fontSize: 10,
+                      fontWeight: FontWeight.w700,
+                      letterSpacing: 2,
+                    ),
+                  ),
+                  Text(
+                    isActive ? 'TEMPESTADE // LOOP' : 'MODO SONO',
+                    style: const TextStyle(
+                      color: Color(0xFF778094),
+                      fontSize: 7,
+                      letterSpacing: 1.2,
+                    ),
+                  ),
+                ],
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _PyramidPainter extends CustomPainter {
+  const _PyramidPainter(this.progress, this.isActive);
+
+  final double progress;
+  final bool isActive;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final paintLeft =
+        Paint()
+          ..shader = const LinearGradient(
+            colors: [Color(0xFF1a1c2e), Color(0xFF0f1221)],
+          ).createShader(Rect.fromLTWH(0, 0, size.width / 2, size.height));
+
+    final paintRight =
+        Paint()
+          ..shader = const LinearGradient(
+            colors: [Color(0xFF2a2e48), Color(0xFF14182a)],
+          ).createShader(
+            Rect.fromLTWH(size.width / 2, 0, size.width / 2, size.height),
+          );
+
+    final apex = Offset(size.width / 2, 2);
+    final bottomLeft = Offset(4, size.height - 2);
+    final bottomRight = Offset(size.width - 4, size.height - 2);
+    final centerBottom = Offset(size.width / 2, size.height - 2);
+
+    // Left face
+    final pathLeft =
+        Path()
+          ..moveTo(apex.dx, apex.dy)
+          ..lineTo(bottomLeft.dx, bottomLeft.dy)
+          ..lineTo(centerBottom.dx, centerBottom.dy)
+          ..close();
+    canvas.drawPath(pathLeft, paintLeft);
+
+    // Right face
+    final pathRight =
+        Path()
+          ..moveTo(apex.dx, apex.dy)
+          ..lineTo(centerBottom.dx, centerBottom.dy)
+          ..lineTo(bottomRight.dx, bottomRight.dy)
+          ..close();
+    canvas.drawPath(pathRight, paintRight);
+
+    // Neon edges
+    final edgeColor = isActive ? _cyan : _pink;
+    final glowAlpha = isActive ? 0.95 : 0.5;
+    final edgePaint =
+        Paint()
+          ..color = edgeColor.withValues(alpha: glowAlpha)
+          ..style = PaintingStyle.stroke
+          ..strokeWidth = isActive ? 1.8 : 1.0;
+
+    canvas.drawLine(apex, bottomLeft, edgePaint);
+    canvas.drawLine(apex, bottomRight, edgePaint);
+    canvas.drawLine(bottomLeft, bottomRight, edgePaint);
+    canvas.drawLine(apex, centerBottom, edgePaint);
+
+    if (isActive) {
+      final glowPaint =
+          Paint()
+            ..color = _cyan.withValues(
+              alpha: 0.4 + math.sin(progress * math.pi * 2) * 0.2,
+            )
+            ..style = PaintingStyle.stroke
+            ..strokeWidth = 1.2;
+      canvas.drawOval(
+        Rect.fromCenter(
+          center: Offset(size.width / 2, size.height - 2),
+          width: size.width * 0.85,
+          height: 6,
+        ),
+        glowPaint,
+      );
+    }
+  }
+
+  @override
+  bool shouldRepaint(_PyramidPainter oldDelegate) =>
+      oldDelegate.progress != progress || oldDelegate.isActive != isActive;
+}
+
 class _BottomBar extends StatelessWidget {
   const _BottomBar();
 
@@ -534,9 +755,9 @@ class _EqualizerPainter extends CustomPainter {
                     progress * math.pi * 2 * (isPlaying ? 2.0 : 1.0),
               ) +
               1) /
-          2;
+          2.0;
       final secondary =
-          (math.sin(i * 0.2 - progress * math.pi * 4) + 1) / 2;
+          (math.sin(i * 0.2 - progress * math.pi * 4) + 1) / 2.0;
       final height = (5 + wave * 23 * (0.35 + secondary * 0.65)) * multiplier;
       final left = i * (barWidth + gap);
       final rect = RRect.fromRectAndRadius(
