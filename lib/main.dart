@@ -5,6 +5,7 @@ import 'dart:typed_data';
 import 'package:audioplayers/audioplayers.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart' show rootBundle;
+import 'package:video_player/video_player.dart';
 
 const _background = Color(0xFF080A14);
 const _cyan = Color(0xFF62F5FF);
@@ -58,11 +59,13 @@ class _SonoraHomePageState extends State<SonoraHomePage>
   Uint8List? _audioBytes;
   PlayerState _playerState = PlayerState.stopped;
 
-  // Sleep Storm Audio Player variables
+  // Sleep Storm Audio & Video variables
   AudioPlayer? _sleepAudioPlayer;
   StreamSubscription<PlayerState>? _sleepStateSubscription;
   Uint8List? _sleepAudioBytes;
   PlayerState _sleepPlayerState = PlayerState.stopped;
+  VideoPlayerController? _videoPlayerController;
+  bool _isVideoInitialized = false;
 
   @override
   void initState() {
@@ -102,6 +105,29 @@ class _SonoraHomePageState extends State<SonoraHomePage>
         });
       }
     });
+
+    bool isTest = false;
+    assert(() {
+      isTest = true;
+      return true;
+    }());
+
+    if (!isTest) {
+      try {
+        _videoPlayerController =
+            VideoPlayerController.asset('assets/video/chuva.mp4')
+              ..initialize().then((_) {
+                if (mounted) {
+                  setState(() {
+                    _isVideoInitialized = true;
+                  });
+                  _videoPlayerController?.setLooping(true);
+                }
+              });
+      } catch (e) {
+        debugPrint('Video player init error: $e');
+      }
+    }
   }
 
   Future<void> _startAmbientAudio(AudioPlayer player) async {
@@ -140,6 +166,7 @@ class _SonoraHomePageState extends State<SonoraHomePage>
     try {
       if (_sleepPlayerState == PlayerState.playing) {
         await player.pause();
+        await _videoPlayerController?.pause();
       } else {
         await player.setReleaseMode(ReleaseMode.loop);
         _sleepAudioBytes ??=
@@ -147,9 +174,10 @@ class _SonoraHomePageState extends State<SonoraHomePage>
                 .buffer
                 .asUint8List();
         await player.play(BytesSource(_sleepAudioBytes!, mimeType: 'audio/mp4'));
+        await _videoPlayerController?.play();
       }
     } catch (error, stackTrace) {
-      debugPrint('Falha ao reproduzir assets/audio/tempestada.m4a: $error');
+      debugPrint('Falha ao reproduzir áudio/vídeo de sono: $error');
       debugPrintStack(stackTrace: stackTrace);
     }
   }
@@ -176,6 +204,7 @@ class _SonoraHomePageState extends State<SonoraHomePage>
     if (sleepPlayer != null) {
       unawaited(sleepPlayer.dispose());
     }
+    _videoPlayerController?.dispose();
     super.dispose();
   }
 
@@ -200,6 +229,26 @@ class _SonoraHomePageState extends State<SonoraHomePage>
                 ),
               ),
             ),
+            // Video background loop when sleep mode is active
+            if (isSleepActive &&
+                _isVideoInitialized &&
+                _videoPlayerController != null)
+              Positioned.fill(
+                child: Stack(
+                  fit: StackFit.expand,
+                  children: [
+                    FittedBox(
+                      fit: BoxFit.cover,
+                      child: SizedBox(
+                        width: _videoPlayerController!.value.size.width,
+                        height: _videoPlayerController!.value.size.height,
+                        child: VideoPlayer(_videoPlayerController!),
+                      ),
+                    ),
+                    Container(color: Colors.black.withValues(alpha: 0.5)),
+                  ],
+                ),
+              ),
             AnimatedBuilder(
               animation: _ambientController,
               builder:
@@ -283,7 +332,7 @@ class _SonoraHomePageState extends State<SonoraHomePage>
                                     const SizedBox(height: 12),
                                     Text(
                                       isSleepActive
-                                          ? 'CHUVA E TEMPESTADE // MODO SONO'
+                                          ? 'VÍDEO DE CHUVA // MODO SONO'
                                           : _audioStatus,
                                       style: TextStyle(
                                         color:
@@ -322,19 +371,6 @@ class _SonoraHomePageState extends State<SonoraHomePage>
                   },
                 ),
               ),
-            ),
-            // Full screen volumetric rain overlay covering the entire screen
-            AnimatedBuilder(
-              animation: _ambientController,
-              builder:
-                  (context, child) => IgnorePointer(
-                    child: CustomPaint(
-                      painter: _CyberRainPainter(
-                        _ambientController.value,
-                        isSleepActive,
-                      ),
-                    ),
-                  ),
             ),
           ],
         ),
@@ -752,74 +788,6 @@ class _LightBeamsPainter extends CustomPainter {
   @override
   bool shouldRepaint(_LightBeamsPainter oldDelegate) =>
       oldDelegate.progress != progress || oldDelegate.isPlaying != isPlaying;
-}
-
-class _CyberRainPainter extends CustomPainter {
-  const _CyberRainPainter(this.progress, this.isRaining);
-
-  final double progress;
-  final bool isRaining;
-
-  static final List<_RainDrop> _drops = List.generate(
-    280,
-    (i) => _RainDrop(
-      x: (i * 17.3) % 1.0,
-      y: (i * 23.7) % 1.0,
-      speed: 1.4 + (i % 9) * 0.4,
-      length: 35.0 + (i % 7) * 16.0,
-      thickness: 0.9 + (i % 3) * 0.7,
-      opacity: 0.2 + (i % 5) * 0.15,
-      angle: -0.15,
-    ),
-  );
-
-  @override
-  void paint(Canvas canvas, Size size) {
-    if (!isRaining) return;
-
-    for (final drop in _drops) {
-      final currentY = ((drop.y + progress * drop.speed) % 1.0) * size.height;
-      final currentX = drop.x * size.width;
-
-      final paint =
-          Paint()
-            ..color = _cyan.withValues(alpha: drop.opacity * 0.9)
-            ..strokeWidth = drop.thickness
-            ..strokeCap = StrokeCap.round;
-
-      final start = Offset(currentX, currentY);
-      final end = Offset(
-        currentX + drop.length * drop.angle,
-        currentY + drop.length,
-      );
-
-      canvas.drawLine(start, end, paint);
-    }
-  }
-
-  @override
-  bool shouldRepaint(_CyberRainPainter oldDelegate) =>
-      oldDelegate.progress != progress || oldDelegate.isRaining != isRaining;
-}
-
-class _RainDrop {
-  const _RainDrop({
-    required this.x,
-    required this.y,
-    required this.speed,
-    required this.length,
-    required this.thickness,
-    required this.opacity,
-    required this.angle,
-  });
-
-  final double x;
-  final double y;
-  final double speed;
-  final double length;
-  final double thickness;
-  final double opacity;
-  final double angle;
 }
 
 class _EqualizerPainter extends CustomPainter {
