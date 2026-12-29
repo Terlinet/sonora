@@ -218,12 +218,6 @@ class _SonoraHomePageState extends State<SonoraHomePage>
                           isPlaying,
                         ),
                       ),
-                      CustomPaint(
-                        painter: _CyberRainPainter(
-                          _ambientController.value,
-                          isSleepActive,
-                        ),
-                      ),
                     ],
                   ),
             ),
@@ -328,6 +322,19 @@ class _SonoraHomePageState extends State<SonoraHomePage>
                   },
                 ),
               ),
+            ),
+            // Full screen volumetric rain overlay covering the entire screen
+            AnimatedBuilder(
+              animation: _ambientController,
+              builder:
+                  (context, child) => IgnorePointer(
+                    child: CustomPaint(
+                      painter: _CyberRainPainter(
+                        _ambientController.value,
+                        isSleepActive,
+                      ),
+                    ),
+                  ),
             ),
           ],
         ),
@@ -754,13 +761,15 @@ class _CyberRainPainter extends CustomPainter {
   final bool isRaining;
 
   static final List<_RainDrop> _drops = List.generate(
-    50,
+    280,
     (i) => _RainDrop(
-      x: (i * 37.5) % 1.0,
-      y: (i * 19.2) % 1.0,
-      speed: 0.5 + (i % 6) * 0.18,
-      length: 18.0 + (i % 4) * 8.0,
-      opacity: 0.25 + (i % 4) * 0.15,
+      x: (i * 17.3) % 1.0,
+      y: (i * 23.7) % 1.0,
+      speed: 1.4 + (i % 9) * 0.4,
+      length: 35.0 + (i % 7) * 16.0,
+      thickness: 0.9 + (i % 3) * 0.7,
+      opacity: 0.2 + (i % 5) * 0.15,
+      angle: -0.15,
     ),
   );
 
@@ -774,15 +783,17 @@ class _CyberRainPainter extends CustomPainter {
 
       final paint =
           Paint()
-            ..color = _cyan.withValues(alpha: drop.opacity * 0.8)
-            ..strokeWidth = 1.3
+            ..color = _cyan.withValues(alpha: drop.opacity * 0.9)
+            ..strokeWidth = drop.thickness
             ..strokeCap = StrokeCap.round;
 
-      canvas.drawLine(
-        Offset(currentX, currentY),
-        Offset(currentX - 0.4, currentY + drop.length),
-        paint,
+      final start = Offset(currentX, currentY);
+      final end = Offset(
+        currentX + drop.length * drop.angle,
+        currentY + drop.length,
       );
+
+      canvas.drawLine(start, end, paint);
     }
   }
 
@@ -797,14 +808,18 @@ class _RainDrop {
     required this.y,
     required this.speed,
     required this.length,
+    required this.thickness,
     required this.opacity,
+    required this.angle,
   });
 
   final double x;
   final double y;
   final double speed;
   final double length;
+  final double thickness;
   final double opacity;
+  final double angle;
 }
 
 class _EqualizerPainter extends CustomPainter {
