@@ -218,6 +218,12 @@ class _SonoraHomePageState extends State<SonoraHomePage>
                           isPlaying,
                         ),
                       ),
+                      CustomPaint(
+                        painter: _CyberRainPainter(
+                          _ambientController.value,
+                          isSleepActive,
+                        ),
+                      ),
                     ],
                   ),
             ),
@@ -282,9 +288,14 @@ class _SonoraHomePageState extends State<SonoraHomePage>
                                     ),
                                     const SizedBox(height: 12),
                                     Text(
-                                      _audioStatus,
-                                      style: const TextStyle(
-                                        color: Color(0xFF778094),
+                                      isSleepActive
+                                          ? 'CHUVA E TEMPESTADE // MODO SONO'
+                                          : _audioStatus,
+                                      style: TextStyle(
+                                        color:
+                                            isSleepActive
+                                                ? _cyan
+                                                : const Color(0xFF778094),
                                         fontSize: 9,
                                         letterSpacing: 2,
                                       ),
@@ -734,6 +745,66 @@ class _LightBeamsPainter extends CustomPainter {
   @override
   bool shouldRepaint(_LightBeamsPainter oldDelegate) =>
       oldDelegate.progress != progress || oldDelegate.isPlaying != isPlaying;
+}
+
+class _CyberRainPainter extends CustomPainter {
+  const _CyberRainPainter(this.progress, this.isRaining);
+
+  final double progress;
+  final bool isRaining;
+
+  static final List<_RainDrop> _drops = List.generate(
+    50,
+    (i) => _RainDrop(
+      x: (i * 37.5) % 1.0,
+      y: (i * 19.2) % 1.0,
+      speed: 0.5 + (i % 6) * 0.18,
+      length: 18.0 + (i % 4) * 8.0,
+      opacity: 0.25 + (i % 4) * 0.15,
+    ),
+  );
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    if (!isRaining) return;
+
+    for (final drop in _drops) {
+      final currentY = ((drop.y + progress * drop.speed) % 1.0) * size.height;
+      final currentX = drop.x * size.width;
+
+      final paint =
+          Paint()
+            ..color = _cyan.withValues(alpha: drop.opacity * 0.8)
+            ..strokeWidth = 1.3
+            ..strokeCap = StrokeCap.round;
+
+      canvas.drawLine(
+        Offset(currentX, currentY),
+        Offset(currentX - 0.4, currentY + drop.length),
+        paint,
+      );
+    }
+  }
+
+  @override
+  bool shouldRepaint(_CyberRainPainter oldDelegate) =>
+      oldDelegate.progress != progress || oldDelegate.isRaining != isRaining;
+}
+
+class _RainDrop {
+  const _RainDrop({
+    required this.x,
+    required this.y,
+    required this.speed,
+    required this.length,
+    required this.opacity,
+  });
+
+  final double x;
+  final double y;
+  final double speed;
+  final double length;
+  final double opacity;
 }
 
 class _EqualizerPainter extends CustomPainter {
