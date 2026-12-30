@@ -449,18 +449,8 @@ class _ScienceInfoButton extends StatelessWidget {
                 mainAxisSize: MainAxisSize.min,
                 children: [
                   _sciFact(
-                    '1. Ruído Rosa e Mascaramento Acústico',
-                    'O som da chuva é classificado como ruído rosa. Segundo pesquisas da Harvard Medical School e da National Sleep Foundation, sons ambientais estáveis mascaram picos repentinos de ruído externo, evitando despertares micro-noturnos.',
-                  ),
-                  const SizedBox(height: 14),
-                  _sciFact(
-                    '2. Redução do Cortisol e Relaxamento',
-                    'Estudos da Sleep Research Society demonstram que frequências suaves de água em movimento induzem ondas cerebrais delta, diminuindo os níveis de cortisol (hormônio do estresse) e ativando o sistema nervoso parassimpático.',
-                  ),
-                  const SizedBox(height: 14),
-                  _sciFact(
-                    '3. Estabilidade do Sono NREM',
-                    'Institutos internacionais de neurociência apontam que a exposição contínua a paisagens sonoras naturais estabiliza o ritmo cardíaco e promove um sono profundo de ondas lentas, essencial para a regeneração física e cognitiva.',
+                    'Por que o som de chuva acalma?',
+                    'O som constante da chuva funciona como ruído rosa, equilibrando frequências sonoras que bloqueiam ruídos externos bruscos e sinalizam segurança ao cérebro. Pesquisas da Northwestern University e análises publicadas pela PNAS (Academia Nacional de Ciências dos EUA) indicam que sons naturais de água reduzem os níveis de cortisol (estresse), desaceleram o sistema nervoso e favorecem ondas cerebrais ligadas ao sono profundo e à recuperação física.',
                   ),
                 ],
               ),
