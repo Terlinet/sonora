@@ -385,23 +385,161 @@ class _TopBar extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Row(
-      mainAxisAlignment: MainAxisAlignment.end,
+      mainAxisAlignment: MainAxisAlignment.spaceBetween,
       children: [
-        Container(
-          width: 6,
-          height: 6,
-          decoration: const BoxDecoration(color: _pink, shape: BoxShape.circle),
+        const _ScienceInfoButton(),
+        Row(
+          mainAxisAlignment: MainAxisAlignment.end,
+          children: [
+            Container(
+              width: 6,
+              height: 6,
+              decoration: const BoxDecoration(
+                color: _pink,
+                shape: BoxShape.circle,
+              ),
+            ),
+            const SizedBox(width: 7),
+            const Text(
+              'SONORA',
+              style: TextStyle(
+                color: Color(0xFF9BA4B8),
+                fontSize: 8,
+                letterSpacing: 1.4,
+              ),
+            ),
+          ],
         ),
-        const SizedBox(width: 7),
-        const Text(
-          'SONORA',
-          style: TextStyle(
-            color: Color(0xFF9BA4B8),
-            fontSize: 8,
-            letterSpacing: 1.4,
+      ],
+    );
+  }
+}
+
+class _ScienceInfoButton extends StatelessWidget {
+  const _ScienceInfoButton();
+
+  void _showScienceDialog(BuildContext context) {
+    showDialog(
+      context: context,
+      builder:
+          (context) => AlertDialog(
+            backgroundColor: const Color(0xFF14182A),
+            shape: RoundedRectangleBorder(
+              borderRadius: BorderRadius.circular(12),
+              side: BorderSide(color: _cyan.withValues(alpha: 0.4)),
+            ),
+            title: Row(
+              children: [
+                const Icon(Icons.science_outlined, color: _cyan, size: 20),
+                const SizedBox(width: 10),
+                const Text(
+                  'CIÊNCIA DO SONO & CHUVA',
+                  style: TextStyle(
+                    color: Colors.white,
+                    fontSize: 12,
+                    fontWeight: FontWeight.w600,
+                    letterSpacing: 1.5,
+                  ),
+                ),
+              ],
+            ),
+            content: SingleChildScrollView(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  _sciFact(
+                    '1. Ruído Rosa e Mascaramento Acústico',
+                    'O som da chuva é classificado como ruído rosa. Segundo pesquisas da Harvard Medical School e da National Sleep Foundation, sons ambientais estáveis mascaram picos repentinos de ruído externo, evitando despertares micro-noturnos.',
+                  ),
+                  const SizedBox(height: 14),
+                  _sciFact(
+                    '2. Redução do Cortisol e Relaxamento',
+                    'Estudos da Sleep Research Society demonstram que frequências suaves de água em movimento induzem ondas cerebrais delta, diminuindo os níveis de cortisol (hormônio do estresse) e ativando o sistema nervoso parassimpático.',
+                  ),
+                  const SizedBox(height: 14),
+                  _sciFact(
+                    '3. Estabilidade do Sono NREM',
+                    'Institutos internacionais de neurociência apontam que a exposição contínua a paisagens sonoras naturais estabiliza o ritmo cardíaco e promove um sono profundo de ondas lentas, essencial para a regeneração física e cognitiva.',
+                  ),
+                ],
+              ),
+            ),
+            actions: [
+              TextButton(
+                onPressed: () => Navigator.of(context).pop(),
+                child: const Text(
+                  'ENTENDIDO',
+                  style: TextStyle(
+                    color: _cyan,
+                    fontSize: 10,
+                    letterSpacing: 1.5,
+                  ),
+                ),
+              ),
+            ],
+          ),
+    );
+  }
+
+  Widget _sciFact(String title, String body) {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text(
+          title,
+          style: const TextStyle(
+            color: _cyan,
+            fontSize: 10,
+            fontWeight: FontWeight.w600,
+            letterSpacing: 1.1,
+          ),
+        ),
+        const SizedBox(height: 4),
+        Text(
+          body,
+          style: const TextStyle(
+            color: Color(0xFFB0B8C8),
+            fontSize: 9,
+            height: 1.4,
           ),
         ),
       ],
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Semantics(
+      button: true,
+      label: 'Informações científicas sobre o som da chuva',
+      child: GestureDetector(
+        onTap: () => _showScienceDialog(context),
+        child: Container(
+          padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
+          decoration: BoxDecoration(
+            color: _cyan.withValues(alpha: 0.1),
+            borderRadius: BorderRadius.circular(6),
+            border: Border.all(color: _cyan.withValues(alpha: 0.3)),
+          ),
+          child: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              const Icon(Icons.info_outline, color: _cyan, size: 12),
+              const SizedBox(width: 5),
+              const Text(
+                'CIÊNCIA',
+                style: TextStyle(
+                  color: _cyan,
+                  fontSize: 8,
+                  fontWeight: FontWeight.w600,
+                  letterSpacing: 1.4,
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
     );
   }
 }
