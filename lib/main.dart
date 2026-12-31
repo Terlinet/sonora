@@ -430,13 +430,13 @@ class _ScienceInfoButton extends StatelessWidget {
             ),
             title: Row(
               children: [
-                const Icon(Icons.science_outlined, color: _cyan, size: 20),
-                const SizedBox(width: 10),
+                const Icon(Icons.science_outlined, color: _cyan, size: 24),
+                const SizedBox(width: 12),
                 const Text(
                   'CIÊNCIA DO SONO & CHUVA',
                   style: TextStyle(
                     color: Colors.white,
-                    fontSize: 12,
+                    fontSize: 16,
                     fontWeight: FontWeight.w600,
                     letterSpacing: 1.5,
                   ),
@@ -462,7 +462,8 @@ class _ScienceInfoButton extends StatelessWidget {
                   'ENTENDIDO',
                   style: TextStyle(
                     color: _cyan,
-                    fontSize: 10,
+                    fontSize: 12,
+                    fontWeight: FontWeight.w600,
                     letterSpacing: 1.5,
                   ),
                 ),
@@ -480,18 +481,18 @@ class _ScienceInfoButton extends StatelessWidget {
           title,
           style: const TextStyle(
             color: _cyan,
-            fontSize: 10,
+            fontSize: 14,
             fontWeight: FontWeight.w600,
             letterSpacing: 1.1,
           ),
         ),
-        const SizedBox(height: 4),
+        const SizedBox(height: 8),
         Text(
           body,
           style: const TextStyle(
-            color: Color(0xFFB0B8C8),
-            fontSize: 9,
-            height: 1.4,
+            color: Color(0xFFD0D8E8),
+            fontSize: 13,
+            height: 1.5,
           ),
         ),
       ],
